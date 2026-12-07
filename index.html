@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Team 2026 Wrapped</title>
+<meta name="description" content="The stats and memories that defined our year. Press play.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rat-jpg.github.io/team-2026-wrapped/">
+<meta property="og:title" content="Our Team 2026 Wrapped">
+<meta property="og:description" content="The stats and memories that defined our year. Press play.">
+<meta property="og:image" content="https://rat-jpg.github.io/team-2026-wrapped/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Our Team 2026 Wrapped">
+<meta name="twitter:image" content="https://rat-jpg.github.io/team-2026-wrapped/preview.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -60,6 +71,9 @@ button:focus-visible,label:focus-within{outline:2px solid #fff;outline-offset:3p
 .start h1{margin:0 0 6px;font-size:clamp(32px,6vw,52px);line-height:1.05;font-weight:800}
 .start p{margin:0 0 24px;color:var(--mute)}
 .go{background:#fff;color:#111;font-weight:600;padding:14px 28px;border-radius:30px;font-size:17px}
+.end-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ghost{display:inline-block;color:#fff;font-weight:600;padding:13px 26px;border-radius:30px;font-size:17px;border:1.5px solid rgba(255,255,255,.4);text-decoration:none}
+.ghost:hover{background:rgba(255,255,255,.08)}
 .start[hidden]{display:none}
 </style>
 <div class="glow" id="glow"></div>
@@ -80,12 +94,17 @@ button:focus-visible,label:focus-within{outline:2px solid #fff;outline-offset:3p
       <button class="ctl" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <span class="count" id="count">1 / 1</span>
       <button class="ctl" id="mute" aria-label="Mute music"><svg viewBox="0 0 24 24" id="muteIcon"></svg><span class="lbl" id="muteLbl">Music on</span></button>
-      <a class="ctl" href="Team-2026-Wrapped.mp4?v=20261206g" download="Team-2026-Wrapped.mp4" title="Download the video"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="lbl">Download video</span></a>
+      <a class="ctl" href="Team-2026-Wrapped.mp4?v=20261206h" download="Team-2026-Wrapped.mp4" title="Download the video"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="lbl">Download video</span></a>
       <label class="ctl" title="Use your own MP3"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="lbl">Own track</span><input class="file" type="file" accept="audio/*" id="trackIn"></label>
     </div>
     
   </div>
 </div>
+<div class="start" id="end" hidden><div>
+  <h1>That's a wrap.</h1>
+  <p>Thank you for an amazing 2026.</p>
+  <div class="end-row"><button class="go" id="again">Watch again</button><a class="ghost" href="Team-2026-Wrapped.mp4?v=20261206h" download="Team-2026-Wrapped.mp4">Download video</a></div>
+</div></div>
 <div class="start" id="start"><div>
   <h1>Our Team 2026 Wrapped</h1>
   <p>Turn your sound on. Use the arrows, or tap the sides of the slide.</p>
@@ -97,7 +116,7 @@ button:focus-visible,label:focus-within{outline:2px solid #fff;outline-offset:3p
 const SECONDS = 7;           // time on each slide
 const AUTO_ADVANCE = true;   // move on automatically, like a video
 // Slides: {img:'data:...'} for exported Canva pages, or {html, color} for the samples
-const V = '20261206g'; // bump this whenever the slides change
+const V = '20261206h'; // bump this whenever the slides change
 let slides = [
   {img:'slides/01.jpg?v='+V,color:'#ff4a3d'},
   {img:'slides/02.jpg?v='+V,color:'#d8d4cc'},
@@ -122,6 +141,7 @@ function render(){
   show(Math.min(i,slides.length-1));
 }
 function show(k){
+  const eo=document.getElementById('end'); if(eo) eo.hidden=true;
   i = (k+slides.length)%slides.length; elapsed = 0; t0 = performance.now();
   document.querySelectorAll('.slide').forEach((el,n)=>el.classList.toggle('on',n===i));
   document.querySelectorAll('.bars b').forEach((b,n)=>b.style.width = n<i?'100%':'0');
@@ -135,7 +155,7 @@ function tick(now){
     elapsed = now - t0;
     const f = Math.min(elapsed/(SECONDS*1000),1);
     const b = document.querySelectorAll('.bars b')[i]; if(b) b.style.width = (f*100)+'%';
-    if(f>=1 && AUTO_ADVANCE){ if(i<slides.length-1) show(i+1); else { setPlay(false); } }
+    if(f>=1 && AUTO_ADVANCE){ if(i<slides.length-1) show(i+1); else { setPlay(false); finish(); } }
   }
   requestAnimationFrame(tick);
 }
@@ -191,6 +211,20 @@ $('mute').onclick=()=>setMusic(!on);
 $('trackIn').onchange=e=>{ const f=e.target.files[0]; if(!f)return; if(own) own.pause(); own=new Audio(URL.createObjectURL(f)); own.loop=true; own.volume=.6; if(ctx) ctx.suspend(); setMusic(true); };
 
 
+
+// ---------- Ending: fade the music out, offer a replay ----------
+let fadeId=0;
+function fadeVol(to,ms){ if(!own) return; const id=++fadeId, from=own.volume, t0=performance.now();
+  const stepF=now=>{ if(id!==fadeId) return; const k=Math.min((now-t0)/ms,1); own.volume=Math.max(0,Math.min(1,from+(to-from)*k)); if(k<1) requestAnimationFrame(stepF); else if(to===0) own.pause(); };
+  requestAnimationFrame(stepF); }
+function finish(){
+  $('end').hidden=false; $('again').focus();
+  if(own) fadeVol(0,3000); else if(ctx) ctx.suspend();
+}
+$('again').onclick=()=>{
+  $('end').hidden=true; show(0); setPlay(true);
+  if(on){ if(own){ fadeId++; own.currentTime=0; own.volume=0; own.play().catch(()=>{}); fadeVol(.7,1500); } else if(ctx) ctx.resume(); }
+};
 $('go').onclick=()=>{ $('start').hidden=true; started=true; own=new Audio('music/sidequest.mp3?v='+V); own.loop=true; own.volume=.7; own.addEventListener('error',()=>{ own=null; try{ initAudio(); }catch(err){} setMusic(on); }); setMusic(true); show(0); setPlay(true); };
 $('muteIcon').innerHTML=M.on; $('playIcon').innerHTML=P.play;
 render(); requestAnimationFrame(tick);
