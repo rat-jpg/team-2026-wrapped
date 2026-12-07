@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team 2026 Wrapped</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, celebratory, calm — a late-night listening room, not a dashboard
+   IDEA: a story player like a music app's year-in-review, with your slides as the tracks
+   PICTURE: one large slide stage, glowing softly in the slide's colour
+   COLOUR and TYPE: near-black #0c0b10 ground, soft lilac/teal glow, white ink; Outfit
+   LAYOUT: stage centred, thin progress segments on top, controls in one row beneath */
+:root{color-scheme:dark;--bg:#0c0b10;--ink:#f6f4fb;--mute:#a9a4b8;--line:rgba(255,255,255,.14);--glow:#7c5cff;--ar:16/9}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,label:focus-within{outline:2px solid #fff;outline-offset:3px;border-radius:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.glow{position:fixed;inset:-20%;background:radial-gradient(40% 40% at 50% 45%,var(--glow),transparent 70%);opacity:.35;filter:blur(40px);transition:background .8s;pointer-events:none}
+.app{position:relative;height:100svh;display:grid;grid-template-rows:1fr auto;place-items:center;padding:16px 12px 12px;gap:12px}
+.wrap{position:relative;display:flex;align-items:center;gap:20px;max-height:100%}
+.stage{position:relative;aspect-ratio:var(--ar);width:min(92vw,calc((100svh - 130px) * var(--ar)));border-radius:18px;overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px var(--line)}
+.bars{position:absolute;z-index:3;top:10px;left:10px;right:10px;display:flex;gap:4px}
+.bars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}
+.bars b{display:block;height:100%;width:0;background:#fff}
+.slide{position:absolute;inset:0;opacity:0;transform:scale(1.02);transition:opacity .6s ease,transform .8s ease}
+.slide.on{opacity:1;transform:none}
+.slide img{width:100%;height:100%;object-fit:contain;display:block}
+.tap{position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:1fr 1fr}
+.side{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;transition:background .2s}
+.side:hover{background:rgba(255,255,255,.18)}
+.side svg,.ctl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;position:relative;z-index:2}
+.ctl{min-width:44px;height:44px;padding:0 12px;border-radius:22px;display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+.ctl:hover{background:rgba(255,255,255,.08)}
+.ctl.main{background:#fff;color:#111;width:52px;height:52px;justify-content:center;padding:0}
+.ctl.main svg{fill:#111;stroke:none}
+.count{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;width:56px;text-align:center}
+.file{position:absolute;width:1px;height:1px;opacity:0}
+.note{color:var(--mute);font-size:13px;text-align:center}
+@media(max-width:700px){.side{display:none}.lbl{display:none}}
+/* sample slides */
+.s{position:absolute;inset:0;padding:12% 10%;display:flex;flex-direction:column;justify-content:center;gap:4%;color:#fff;container-type:size}
+.s h2{margin:0;font-size:9cqw;line-height:1.05;font-weight:800;text-wrap:balance}
+.s p{margin:0;font-size:4.4cqw;opacity:.85}
+.s .big{font-size:26cqw;font-weight:800;line-height:.9}
+.s .tag{font-size:3.4cqw;opacity:.7}
+.blob{position:absolute;border-radius:50%;filter:blur(2px)}
+/* start screen */
+.start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(8,7,12,.72);backdrop-filter:blur(14px)}
+.start div{text-align:center;padding:24px}
+.start h1{margin:0 0 6px;font-size:clamp(32px,6vw,52px);line-height:1.05;font-weight:800}
+.start p{margin:0 0 24px;color:var(--mute)}
+.go{background:#fff;color:#111;font-weight:600;padding:14px 28px;border-radius:30px;font-size:17px}
+.start[hidden]{display:none}
+</style>
+<div class="glow" id="glow"></div>
+<div class="app">
+  <div class="wrap">
+    <button class="side" id="prevSide" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="stage" id="stage">
+      <div class="bars" id="bars"></div>
+      <div id="slides"></div>
+      <div class="tap"><span id="tapL"></span><span id="tapR"></span></div>
+    </div>
+    <button class="side" id="nextSide" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div>
+    <div class="bar">
+      <button class="ctl" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="ctl main" id="play" aria-label="Pause"><svg viewBox="0 0 24 24" id="playIcon"></svg></button>
+      <button class="ctl" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span class="count" id="count">1 / 1</span>
+      <button class="ctl" id="mute" aria-label="Mute music"><svg viewBox="0 0 24 24" id="muteIcon"></svg><span class="lbl" id="muteLbl">Music on</span></button>
+      <label class="ctl" title="Use your own MP3"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="lbl">Own track</span><input class="file" type="file" accept="audio/*" id="trackIn"></label>
+    </div>
+    
+  </div>
+</div>
+<div class="start" id="start"><div>
+  <h1>Our Team 2026 Wrapped</h1>
+  <p>Turn your sound on. Use the arrows, or tap the sides of the slide.</p>
+  <button class="go" id="go">Press play</button>
+</div></div>
+
+<script>
+{
+const SECONDS = 7;           // time on each slide
+const AUTO_ADVANCE = true;   // move on automatically, like a video
+// Slides: {img:'data:...'} for exported Canva pages, or {html, color} for the samples
+let slides = [
+  {img:'slides/01.jpg',color:'#ff4a3d'},
+  {img:'slides/02.jpg',color:'#d8d4cc'},
+  {img:'slides/03.jpg',color:'#f5c518'},
+  {img:'slides/04.jpg',color:'#ff6a1a'},
+  {img:'slides/05.jpg',color:'#ff4a3d'},
+  {img:'slides/06.jpg',color:'#e8c430'},
+  {img:'slides/07.jpg',color:'#8a7cff'},
+  {img:'slides/08.jpg',color:'#8a7cff'},
+  {img:'slides/09.jpg',color:'#ff8fc8'},
+  {img:'slides/10.jpg',color:'#ff6a1a'},
+  {img:'slides/11.jpg',color:'#ff4a3d'}
+];
+let i = 0, t0 = 0, elapsed = 0, playing = false, started = false;
+const $ = id => document.getElementById(id);
+const P = {play:'<path d="M8 5v14l11-7z"/>',pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'};
+const M = {on:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',off:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>'};
+
+function render(){
+  $('slides').innerHTML = slides.map((s,k)=>`<div class="slide" data-k="${k}">${s.img?`<img alt="Slide ${k+1}" src="${s.img}">`:s.html}</div>`).join('');
+  $('bars').innerHTML = slides.map(()=>'<i><b></b></i>').join('');
+  show(Math.min(i,slides.length-1));
+}
+function show(k){
+  i = (k+slides.length)%slides.length; elapsed = 0; t0 = performance.now();
+  document.querySelectorAll('.slide').forEach((el,n)=>el.classList.toggle('on',n===i));
+  document.querySelectorAll('.bars b').forEach((b,n)=>b.style.width = n<i?'100%':'0');
+  $('count').textContent = `${i+1} / ${slides.length}`;
+  [i+1,i+2].forEach(n=>{const x=slides[n];if(x&&x.img){const im=new Image();im.src=x.img;}});
+  if(slides[i].color) document.documentElement.style.setProperty('--glow',slides[i].color);
+}
+function setPlay(p){ playing=p; if(p) t0=performance.now()-elapsed; $('playIcon').innerHTML=p?P.pause:P.play; $('play').setAttribute('aria-label',p?'Pause':'Play'); }
+function tick(now){
+  if(playing){
+    elapsed = now - t0;
+    const f = Math.min(elapsed/(SECONDS*1000),1);
+    const b = document.querySelectorAll('.bars b')[i]; if(b) b.style.width = (f*100)+'%';
+    if(f>=1 && AUTO_ADVANCE){ if(i<slides.length-1) show(i+1); else { setPlay(false); } }
+  }
+  requestAnimationFrame(tick);
+}
+const go = d => { show(i+d); if(started && !playing && d) setPlay(true); };
+$('prev').onclick=$('prevSide').onclick=$('tapL').onclick=()=>go(-1);
+$('next').onclick=$('nextSide').onclick=$('tapR').onclick=()=>go(1);
+$('play').onclick=()=>{ if(!playing && i===slides.length-1 && elapsed>=SECONDS*1000) show(0); setPlay(!playing); };
+addEventListener('keydown',e=>{ if(e.key==='ArrowRight')go(1); else if(e.key==='ArrowLeft')go(-1); else if(e.key===' '){e.preventDefault();$('play').click();} });
+let sx=null; $('stage').addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+$('stage').addEventListener('touchend',e=>{ if(sx==null)return; const dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>40) go(dx<0?1:-1); sx=null; });
+
+// ---------- Music: a soft, clean ambient loop made live in the browser ----------
+let ctx, bus, on = true, step = 0, nextT = 0, timer, own = null, wet;
+const hz = m => 440*Math.pow(2,(m-69)/12);
+const CH = [[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]]; // Fmaj7 Em7 Dm7 Cmaj7
+const MEL = [[72,76,79],[71,74,79],[69,72,77],[67,71,76]];
+const BEAT = 60/70;
+function env(g,t,a,peak,rel){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.setTargetAtTime(0.0001,t+a,rel/4); }
+function tone(type,f,t,a,peak,rel,det=0,dest=bus){ const o=ctx.createOscillator(),g=ctx.createGain(); o.type=type; o.frequency.value=f; o.detune.value=det; env(g,t,a,peak,rel); o.connect(g); g.connect(dest); g.connect(wet); o.start(t); o.stop(t+a+rel*1.6); }
+function makeVerb(sec){ // smooth hall reverb: decaying filtered impulse
+  const len=ctx.sampleRate*sec, b=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){ const d=b.getChannelData(c); let lp=0; for(let n=0;n<len;n++){ lp=lp*.85+(Math.random()*2-1)*.15; d[n]=lp*Math.pow(1-n/len,3); } }
+  const cv=ctx.createConvolver(); cv.buffer=b; return cv;
+}
+function initAudio(){
+  ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
+  const master = ctx.createGain(); master.gain.value = .5; master.connect(ctx.destination);
+  bus = ctx.createBiquadFilter(); bus.type='lowpass'; bus.frequency.value=1400; bus.Q.value=.3; bus.connect(master);
+  const verb = makeVerb(3.5), vg = ctx.createGain(); vg.gain.value = .5;
+  wet = ctx.createGain(); wet.gain.value = .6; wet.connect(verb); verb.connect(vg); vg.connect(bus);
+  nextT = ctx.currentTime + .15;
+  timer = setInterval(schedule, 50);
+}
+function schedule(){
+  while(nextT < ctx.currentTime + .4){
+    const t = nextT, e = step % 8, bar = Math.floor(step/8) % 4, ch = CH[bar];
+    if(e===0){
+      ch.forEach((m,k)=>{ tone('sine',hz(m),t+k*.04,1.2,.045,BEAT*5,-4); tone('triangle',hz(m),t+k*.04,1.4,.018,BEAT*5,5); });
+      tone('sine',hz(ch[0]-12),t,.25,.13,BEAT*4);
+      tone('sine',hz(ch[0]-24),t,.02,.16,.5);           // soft round kick
+    }
+    if(e===4) tone('sine',hz(ch[0]-24),t,.02,.1,.4);
+    if((e===2||e===5||e===7) && Math.random()<.55){ const m=MEL[bar][Math.floor(Math.random()*3)]; tone('sine',hz(m),t,.03,.035,BEAT*2.5); }
+    nextT += BEAT/2; step++;
+  }
+}
+function setMusic(v){
+  on = v; $('muteIcon').innerHTML = v?M.on:M.off; $('muteLbl').textContent = v?'Music on':'Music off'; $('mute').setAttribute('aria-label',v?'Mute music':'Unmute music');
+  if(own){ v?own.play().catch(()=>{}):own.pause(); }
+  else if(ctx){ v?ctx.resume():ctx.suspend(); }
+}
+$('mute').onclick=()=>setMusic(!on);
+$('trackIn').onchange=e=>{ const f=e.target.files[0]; if(!f)return; if(own) own.pause(); own=new Audio(URL.createObjectURL(f)); own.loop=true; own.volume=.6; if(ctx) ctx.suspend(); setMusic(true); };
+
+
+$('go').onclick=()=>{ $('start').hidden=true; started=true; own=new Audio('music/sidequest.mp3'); own.loop=true; own.volume=.7; own.addEventListener('error',()=>{ own=null; try{ initAudio(); }catch(err){} setMusic(on); }); setMusic(true); show(0); setPlay(true); };
+$('muteIcon').innerHTML=M.on; $('playIcon').innerHTML=P.play;
+render(); requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
